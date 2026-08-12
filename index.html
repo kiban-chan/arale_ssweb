@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仲町あられ歌枠 楽曲検索</title>
+
+    <!-- デザイン用CSS（Bootstrap & DataTables） -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+    <style>
+body { padding: 20px; background-color: #f8f9fa; }
+.container { background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+h1 { margin-bottom: 20px; font-size: 1.8rem; color: #333; text-align: center; }
+    </style>
+  </head>
+  <body>
+
+    <div class="container">
+      <h1>仲町あられ歌枠 楽曲検索</h1>
+
+      <!-- 表のヘッダー定義 -->
+      <table id="musicTable" class="table table-striped table-hover" style="width:100%">
+        <thead>
+          <tr>
+            <th>曲名</th>
+            <th>アーティスト名</th>
+            <th>日付</th>
+            <th>種類</th>
+            <th>リンク</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- ここにJavaScriptで合体されたデータが自動挿入されます -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 機能用JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+      $(document).ready(function() {
+
+        // 1. 読み込むファイル一覧
+        const jsonFiles = [
+          'data/data_20260707.json',
+          'data/data_20260711.json'
+        ];
+
+        // 2. ファイルを1つずつ安全に読み込んでチェックする処理
+        const fetchPromises = jsonFiles.map(file => {
+          return fetch(file)
+            .then(response => {
+              if (!response.ok) {
+                throw new Error(`ファイルが見つかりません: ${file} (Status: ${response.status})`);
+              }
+              return response.text(); // まずテキストとして取得
+            })
+            .then(text => {
+              try {
+                return JSON.parse(text); // JSONとしてパース（ここでエラー箇所を特定）
+              } catch (e) {
+                // パースエラーが起きた場合、ファイル名を指定してエラーを投げる
+                throw new Error(`【${file}】の書き方にエラーがあります！\n詳細: ${e.message}`);
+              }
+            });
+        });
+
+        // 3. すべてのデータを合体させてDataTablesに渡す
+        Promise.all(fetchPromises)
+          .then(results => {
+            const allData = [].concat(...results);
+
+            $('#musicTable').DataTable({
+              data: allData,
+              columns: [
+                { data: 'title' },
+                { data: 'artist' },
+                { data: 'date' },
+                { data: 'type' },
+                { 
+                  data: 'link',
+                  render: function(data) {
+                    return '<a href="' + data + '" target="_blank" class="btn btn-sm btn-danger">YouTube</a>';
+                  }
+                }
+              ],
+              language: {
+                url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/ja.json'
+              },
+              pageLength: 100,
+              order: [[0, 'desc']]
+            });
+          })
+          .catch(error => {
+            console.error(error);
+            // エラー内容を画面上にポップアップ表示
+            alert(error.message);
+          });
+      });
+    </script>
+  </body>
+</html>
